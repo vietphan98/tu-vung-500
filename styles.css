@@ -280,3 +280,5 @@ button { cursor: pointer; }
   .modal-bg { align-items: center; }
   .brand h1 { font-size: 30px; }
 }
+
+#speechPlayer { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }

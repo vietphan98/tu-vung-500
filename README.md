@@ -45,4 +45,4 @@ Mở file `index.html` bằng trình duyệt, hoặc triển khai thư mục nà
 - `index.html`, `styles.css`, `app.js`: giao diện và logic
 - `words.js`: dữ liệu 500 từ
 
-Giọng đọc phụ thuộc giọng tiếng Anh có sẵn trên trình duyệt hoặc điện thoại. Nên dùng Chrome, Edge hoặc Safari.
+Nút nghe phát file MP3 có sẵn (giọng en-US-AriaNeural), chỉnh được chậm / vừa / nhanh. Nên dùng Chrome, Edge hoặc Safari.

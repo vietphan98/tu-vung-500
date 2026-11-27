@@ -116,10 +116,27 @@
   let tab = "today";
   let view = { name: "home" };
   let voice = null;
+  const player = document.getElementById("speechPlayer");
+  player.playsInline = true;
+  player.setAttribute("playsinline", "true");
+  player.setAttribute("webkit-playsinline", "true");
+  player.preload = "auto";
 
   function knownCount() {
     return allWords.filter((w) => state.known[w.id]).length;
   }
+
+  function clipPath(word, exIndex) {
+    return "audio/" + String(word).toLowerCase() + (exIndex ? "-" + exIndex : "") + ".mp3";
+  }
+
+  const clipByText = Object.create(null);
+  allWords.forEach(function (w) {
+    clipByText[w.w] = clipPath(w.w);
+    w.ex.forEach(function (ex, i) {
+      clipByText[ex.en] = clipPath(w.w, i + 1);
+    });
+  });
 
   function pickVoice() {
     const list = window.speechSynthesis ? speechSynthesis.getVoices() : [];
@@ -131,7 +148,14 @@
       null;
   }
 
-  function speak(text) {
+  function applyRate() {
+    const rate = Number(state.rate) || 0.9;
+    try {
+      player.playbackRate = rate;
+    } catch (e) {}
+  }
+
+  function fallbackSpeak(text) {
     if (!window.speechSynthesis) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -139,6 +163,38 @@
     u.rate = Number(state.rate) || 0.9;
     if (voice) u.voice = voice;
     speechSynthesis.speak(u);
+  }
+
+  function speak(text, url) {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    const src = url || clipByText[text] || clipPath(text);
+    if (!src) {
+      fallbackSpeak(text);
+      return;
+    }
+    const abs = new URL(src, document.baseURI).href;
+    player.onerror = function () {
+      fallbackSpeak(text);
+    };
+    player.onloadedmetadata = applyRate;
+    player.onplaying = applyRate;
+    try {
+      player.pause();
+    } catch (e) {}
+    if (player.src !== abs) {
+      player.src = src;
+    } else {
+      try {
+        player.currentTime = 0;
+      } catch (e) {}
+    }
+    applyRate();
+    const p = player.play();
+    if (p && p.catch) {
+      p.catch(function () {
+        fallbackSpeak(text);
+      });
+    }
   }
 
   if (window.speechSynthesis) {
@@ -187,6 +243,8 @@
           (known ? "Đã nhớ" : w.topic) +
           '</span><span class="speak" data-say="' +
           escapeHtml(w.w) +
+          '" data-audio="' +
+          escapeHtml(clipPath(w.w)) +
           '" aria-label="Nghe">' +
           iconSpeak() +
           "</span></button>"
@@ -334,6 +392,8 @@
       (flipped ? back : front) +
       '</section><div class="row" style="margin:12px 0"><button class="speak" data-say="' +
       escapeHtml(w.w) +
+      '" data-audio="' +
+      escapeHtml(clipPath(w.w)) +
       '" type="button" aria-label="Nghe từ">' +
       iconSpeak() +
       "</button></div>" +
@@ -347,7 +407,7 @@
     return (
       '<div class="examples">' +
       w.ex
-        .map(function (ex) {
+        .map(function (ex, i) {
           return (
             '<div class="ex"><p><strong>' +
             escapeHtml(ex.en) +
@@ -355,6 +415,8 @@
             escapeHtml(ex.vi) +
             '</span></p><button class="speak" data-say="' +
             escapeHtml(ex.en) +
+            '" data-audio="' +
+            escapeHtml(clipPath(w.w, i + 1)) +
             '" type="button" aria-label="Nghe câu">' +
             iconSpeak() +
             "</button></div>"
@@ -442,7 +504,7 @@
     const q = questions[index];
     const w = q.word;
     const prompt = q.listen
-      ? '<button class="btn" data-say="' + escapeHtml(w.w) + '" type="button">Nghe từ</button><p class="muted" style="margin-top:10px">Chọn đúng từ anh vừa nghe</p>'
+      ? '<button class="btn" data-say="' + escapeHtml(w.w) + '" data-audio="' + escapeHtml(clipPath(w.w)) + '" type="button">Nghe từ</button><p class="muted" style="margin-top:10px">Chọn đúng từ anh vừa nghe</p>'
       : '<div class="quiz-q">' + escapeHtml(w.w) + '</div><div class="ipa" style="text-align:center">' + escapeHtml(w.ipa) + "</div><p class='muted' style='text-align:center;margin-top:8px'>Nghĩa nào đúng?</p>";
     const choices = q.choices
       .map((c) => {
@@ -610,6 +672,8 @@
       escapeHtml(w.m) +
       '</p><button class="btn" data-say="' +
       escapeHtml(w.w) +
+      '" data-audio="' +
+      escapeHtml(clipPath(w.w)) +
       '" type="button">Nghe từ</button>' +
       examplesHtml(w) +
       '<div class="btn-row"><button class="btn" data-setknow="' +
@@ -627,7 +691,7 @@
       }
       if (t && t.dataset.say) {
         e.stopPropagation();
-        speak(t.dataset.say);
+        speak(t.dataset.say, t.dataset.audio);
         return;
       }
       if (t && t.dataset.setknow) {
@@ -673,7 +737,8 @@
     });
     document.getElementById("main").innerHTML = mainHtml();
     if (view.name === "quiz" && view.questions && view.questions[view.index] && view.questions[view.index].listen && !view.questions[view.index].picked) {
-      speak(view.questions[view.index].word.w);
+      const qw = view.questions[view.index].word;
+      speak(qw.w, clipPath(qw.w));
     }
     const search = document.getElementById("searchBox");
     if (search) {
@@ -686,6 +751,7 @@
   document.getElementById("rateSelect").addEventListener("change", function (e) {
     state.rate = e.target.value;
     saveState();
+    applyRate();
   });
 
   document.querySelector(".tabbar").addEventListener("click", function (e) {
@@ -704,7 +770,7 @@
     if (t.dataset.say) {
       e.preventDefault();
       e.stopPropagation();
-      speak(t.dataset.say);
+      speak(t.dataset.say, t.dataset.audio);
       return;
     }
     if (t.dataset.open) {
