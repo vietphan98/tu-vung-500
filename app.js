@@ -1,15 +1,16 @@
 (function () {
-  const STORE = "e500.v1";
-  const topics = window.WORD_DATA.topics;
-  const allWords = topics.flatMap((t) =>
-    t.words.map((w) => ({
-      ...w,
-      topicId: t.id,
-      topic: t.name,
-      id: w.w,
-    }))
-  );
-  const byId = Object.fromEntries(allWords.map((w) => [w.id, w]));
+  const STORE = "e500.v2";
+  const STORE_OLD = "e500.v1";
+  const PHASES = {
+    p1: { id: "p1", name: "Giai đoạn 1", desc: "500 từ nền tảng", data: window.WORD_DATA, audioDir: "audio" },
+    p2: { id: "p2", name: "Giai đoạn 2", desc: "500 từ tiếp theo", data: window.WORD_DATA_P2, audioDir: "audio2" }
+  };
+  let topics = [];
+  let allWords = [];
+  let byId = {};
+  let clipByText = Object.create(null);
+  let audioDir = "audio";
+  let phaseMeta = PHASES.p1;
 
   function countForDay(day) {
     return day <= 20 ? 17 : 16;
@@ -82,37 +83,94 @@
     return Math.floor((b - a) / 86400000) + 1;
   }
 
+  function emptyPhase() {
+    return { startDate: "", known: {}, quizCorrect: 0, quizTotal: 0 };
+  }
+
+  function readPhase(src) {
+    const p = src || {};
+    return {
+      startDate: p.startDate || "",
+      known: p.known || {},
+      quizCorrect: p.quizCorrect || 0,
+      quizTotal: p.quizTotal || 0
+    };
+  }
+
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORE);
-      if (!raw) return { startDate: "", known: {}, quizCorrect: 0, quizTotal: 0, rate: "0.9" };
-      const s = JSON.parse(raw);
-      return {
-        startDate: s.startDate || "",
-        known: s.known || {},
-        quizCorrect: s.quizCorrect || 0,
-        quizTotal: s.quizTotal || 0,
-        rate: s.rate || "0.9",
-      };
-    } catch (e) {
-      return { startDate: "", known: {}, quizCorrect: 0, quizTotal: 0, rate: "0.9" };
-    }
+      const raw2 = localStorage.getItem(STORE);
+      if (raw2) {
+        const s = JSON.parse(raw2);
+        const phases = s.phases || {};
+        return {
+          phase: s.phase === "p2" ? "p2" : "p1",
+          rate: s.rate || "0.9",
+          phases: { p1: readPhase(phases.p1), p2: readPhase(phases.p2) }
+        };
+      }
+      const raw1 = localStorage.getItem(STORE_OLD);
+      if (raw1) {
+        const s = JSON.parse(raw1);
+        return {
+          phase: "p1",
+          rate: s.rate || "0.9",
+          phases: {
+            p1: readPhase({ startDate: s.startDate, known: s.known, quizCorrect: s.quizCorrect, quizTotal: s.quizTotal }),
+            p2: emptyPhase()
+          }
+        };
+      }
+    } catch (e) {}
+    return { phase: "p1", rate: "0.9", phases: { p1: emptyPhase(), p2: emptyPhase() } };
   }
+
+  const store = loadState();
+  const state = {
+    get rate() { return store.rate; },
+    set rate(v) { store.rate = v; },
+    get phase() { return store.phase; },
+    set phase(v) { store.phase = v; },
+    get startDate() { return store.phases[store.phase].startDate; },
+    set startDate(v) { store.phases[store.phase].startDate = v; },
+    get known() { return store.phases[store.phase].known; },
+    get quizCorrect() { return store.phases[store.phase].quizCorrect; },
+    set quizCorrect(v) { store.phases[store.phase].quizCorrect = v; },
+    get quizTotal() { return store.phases[store.phase].quizTotal; },
+    set quizTotal(v) { store.phases[store.phase].quizTotal = v; }
+  };
 
   function saveState() {
-    localStorage.setItem(
-      STORE,
-      JSON.stringify({
-        startDate: state.startDate,
-        known: state.known,
-        quizCorrect: state.quizCorrect,
-        quizTotal: state.quizTotal,
-        rate: state.rate,
-      })
-    );
+    localStorage.setItem(STORE, JSON.stringify(store));
   }
 
-  const state = loadState();
+  function clipPath(word, exIndex) {
+    return audioDir + "/" + String(word).toLowerCase() + (exIndex ? "-" + exIndex : "") + ".mp3";
+  }
+
+  function loadPhaseData() {
+    phaseMeta = PHASES[state.phase] || PHASES.p1;
+    audioDir = phaseMeta.audioDir;
+    topics = phaseMeta.data.topics;
+    allWords = topics.flatMap((t) =>
+      t.words.map((w) => ({
+        ...w,
+        topicId: t.id,
+        topic: t.name,
+        id: w.w,
+      }))
+    );
+    byId = Object.fromEntries(allWords.map((w) => [w.id, w]));
+    clipByText = Object.create(null);
+    allWords.forEach(function (w) {
+      clipByText[w.w] = clipPath(w.w);
+      w.ex.forEach(function (ex, i) {
+        clipByText[ex.en] = clipPath(w.w, i + 1);
+      });
+    });
+  }
+
+  loadPhaseData();
   let tab = "today";
   let view = { name: "home" };
   let voice = null;
@@ -126,24 +184,24 @@
     return allWords.filter((w) => state.known[w.id]).length;
   }
 
-  function clipPath(word, exIndex) {
-    return "audio/" + String(word).toLowerCase() + (exIndex ? "-" + exIndex : "") + ".mp3";
+  function isFemaleVoice(v) {
+    return /Female|Aria|Jenny|Sara|Zira|Samantha|Eva|Emma|Ava|Michelle|Ana|Susan|Linda|Karen|Heather/i.test(v.name);
   }
 
-  const clipByText = Object.create(null);
-  allWords.forEach(function (w) {
-    clipByText[w.w] = clipPath(w.w);
-    w.ex.forEach(function (ex, i) {
-      clipByText[ex.en] = clipPath(w.w, i + 1);
-    });
-  });
+  function isMaleVoice(v) {
+    if (isFemaleVoice(v)) return false;
+    return /Guy|Andrew|Brian|Christopher|Eric|Roger|Steffan|David|Mark|Alex|Fred|Daniel|Nathan|Matthew|Ryan|Justin|Joey|Tom|James|John|Michael|\bMale\b/i.test(v.name);
+  }
 
   function pickVoice() {
     const list = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    const us = list.filter((v) => v.lang === "en-US");
+    const en = list.filter((v) => /^en(-|$)/i.test(v.lang));
     voice =
-      list.find((v) => v.lang === "en-US" && /Google|Samantha|Jenny|Aria|Female|Natural/i.test(v.name)) ||
-      list.find((v) => v.lang === "en-US") ||
-      list.find((v) => /^en(-|$)/i.test(v.lang)) ||
+      us.find(isMaleVoice) ||
+      en.find(isMaleVoice) ||
+      us[0] ||
+      en[0] ||
       list[0] ||
       null;
   }
@@ -265,7 +323,11 @@
   function todayView() {
     if (!state.startDate) {
       return (
-        '<section class="card hero"><h2>Chào anh, bắt đầu học 500 từ nhé</h2><p class="muted">Mỗi ngày khoảng 16–17 từ mới, có ôn lại vào ngày hôm sau, ngày thứ 3, thứ 7 và thứ 14, kèm buổi ôn cuối tuần. Chọn ngày bắt đầu, tiến độ được lưu trên máy anh.</p>' +
+        '<section class="card hero"><h2>Chào anh, bắt đầu ' +
+        phaseMeta.name +
+        ' nhé</h2><p class="muted">' +
+        phaseMeta.desc +
+        '. Mỗi ngày khoảng 16–17 từ mới, có ôn lại vào ngày hôm sau, ngày thứ 3, thứ 7 và thứ 14, kèm buổi ôn cuối tuần. Mỗi giai đoạn có lịch và tiến độ riêng.</p>' +
         startDateForm("") +
         "</section>"
       );
@@ -278,7 +340,7 @@
         ? "Chưa tới ngày bắt đầu"
         : day > 30
           ? "Đã hết 30 ngày, ôn lại những từ chưa nhớ"
-          : "Ngày " + day + " / 30";
+          : phaseMeta.name + " · Ngày " + day + " / 30";
     const sub =
       day < 1
         ? "Lịch sẽ mở vào " + state.startDate + "."
@@ -624,7 +686,7 @@
     }
     return (
       '<section class="card hero"><h2>Lịch 30 ngày</h2><p class="muted">' +
-      (state.startDate ? "Bắt đầu từ " + state.startDate + ". Mỗi ngày học từ mới, rồi ôn lại sau 1, 3, 7 và 14 ngày." : "Chưa chọn ngày bắt đầu.") +
+      (state.startDate ? "Giai đoạn này bắt đầu từ " + state.startDate + ". Mỗi ngày học từ mới, rồi ôn lại sau 1, 3, 7 và 14 ngày." : "Chưa chọn ngày bắt đầu.") +
       "</p>" +
       startDateForm(state.startDate) +
       '</section><div class="calendar" style="margin-top:12px">' +
@@ -732,6 +794,11 @@
   function render() {
     renderChip();
     document.getElementById("rateSelect").value = state.rate;
+    const kicker = document.getElementById("phaseKicker");
+    if (kicker) kicker.textContent = phaseMeta.name + " · 30 ngày";
+    document.querySelectorAll("[data-phase]").forEach((b) => {
+      b.classList.toggle("on", b.dataset.phase === state.phase);
+    });
     document.querySelectorAll(".tab").forEach((b) => {
       b.classList.toggle("on", b.dataset.tab === tab);
     });
@@ -762,11 +829,33 @@
     render();
   });
 
+  document.querySelector(".phase-switch").addEventListener("click", function (e) {
+    const b = e.target.closest("[data-phase]");
+    if (!b || b.dataset.phase === state.phase) return;
+    state.phase = b.dataset.phase;
+    loadPhaseData();
+    saveState();
+    tab = "today";
+    view = { name: "home" };
+    render();
+  });
+
   document.getElementById("main").addEventListener("click", function (e) {
     const t = e.target.closest(
-      "[data-say], [data-open], [data-go-cards], [data-go-quiz], [data-tabjump], [data-deck], [data-deck-topic], [data-back-cards], [data-back-quiz], [data-know], [data-quiz], [data-pick], #nextQ, #flashCard, #flipBtn, #saveStart, [data-topic], [data-cal]"
+      "[data-phase], [data-say], [data-open], [data-go-cards], [data-go-quiz], [data-tabjump], [data-deck], [data-deck-topic], [data-back-cards], [data-back-quiz], [data-know], [data-quiz], [data-pick], #nextQ, #flashCard, #flipBtn, #saveStart, [data-topic], [data-cal]"
     );
     if (!t) return;
+    if (t.dataset.phase) {
+      if (t.dataset.phase !== state.phase) {
+        state.phase = t.dataset.phase;
+        loadPhaseData();
+        saveState();
+        tab = "today";
+        view = { name: "home" };
+        render();
+      }
+      return;
+    }
     if (t.dataset.say) {
       e.preventDefault();
       e.stopPropagation();

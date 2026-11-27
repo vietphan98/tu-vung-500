@@ -1,16 +1,17 @@
 # 500 từ tiếng Anh
 
-App web học 500 từ tiếng Anh thông dụng nhất, dùng để giao tiếp cơ bản hằng ngày. Giao diện tiếng Việt, học trong 30 ngày.
+App web học 1000 từ tiếng Anh thông dụng, chia hai giai đoạn, mỗi giai đoạn 500 từ và lịch 30 ngày riêng. Dùng để giao tiếp cơ bản hằng ngày. Giao diện tiếng Việt.
 
 Mở file `index.html` bằng trình duyệt, hoặc triển khai thư mục này lên GitHub Pages. Không cần cài đặt, không cần máy chủ (dữ liệu nằm trong `words.js`).
 
 ## Cách học
 
-1. Vào mục **Hôm nay**, chọn ngày bắt đầu. Lịch và tiến độ được lưu trên máy (localStorage).
-2. Mỗi ngày học khoảng 16–17 từ mới, chia theo chủ đề.
-3. Hệ thống tự đưa từ ra ôn lại sau 1 ngày, 3 ngày, 7 ngày và 14 ngày. Ngày 7, 14, 21, 28 là ngày ôn cả tuần.
-4. Dùng **Thẻ học** (lật thẻ, chọn Đã nhớ / Chưa nhớ) và **Kiểm tra** (chọn nghĩa đúng hoặc nghe rồi chọn từ).
-5. Mỗi từ có phiên âm IPA (giọng Mỹ), nghĩa tiếng Việt, 1–2 câu ví dụ và nút nghe (Web Speech API, giọng `en-US`, chỉnh được chậm / vừa / nhanh).
+1. Chọn **Giai đoạn 1** hoặc **Giai đoạn 2** ở đầu trang. Mỗi giai đoạn có lịch 30 ngày và tiến độ riêng, được lưu trên máy (localStorage).
+2. Vào mục **Hôm nay**, chọn ngày bắt đầu của giai đoạn đó.
+3. Mỗi ngày học khoảng 16–17 từ mới, chia theo chủ đề.
+4. Hệ thống tự đưa từ ra ôn lại sau 1 ngày, 3 ngày, 7 ngày và 14 ngày. Ngày 7, 14, 21, 28 là ngày ôn cả tuần.
+5. Dùng **Thẻ học** (lật thẻ, chọn Đã nhớ / Chưa nhớ) và **Kiểm tra** (chọn nghĩa đúng hoặc nghe rồi chọn từ).
+6. Mỗi từ có phiên âm IPA (giọng Mỹ), nghĩa tiếng Việt, 1–2 câu ví dụ và nút nghe bằng file MP3 giọng nam, chỉnh được chậm / vừa / nhanh.
 
 ## 23 chủ đề (đúng 500 từ, không trùng)
 
@@ -43,6 +44,8 @@ Mở file `index.html` bằng trình duyệt, hoặc triển khai thư mục nà
 ## File
 
 - `index.html`, `styles.css`, `app.js`: giao diện và logic
-- `words.js`: dữ liệu 500 từ
+- `words.js`: dữ liệu giai đoạn 1
+- `words-p2.js`: dữ liệu giai đoạn 2
+- `audio/`, `audio2/`: file MP3 giọng nam cho từ và câu ví dụ
 
-Nút nghe phát file MP3 có sẵn (giọng en-US-AriaNeural), chỉnh được chậm / vừa / nhanh. Nên dùng Chrome, Edge hoặc Safari.
+Nút nghe phát file MP3 có sẵn (giọng nam en-US-GuyNeural), chỉnh được chậm / vừa / nhanh. Nên dùng Chrome, Edge hoặc Safari.
