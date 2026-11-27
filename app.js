@@ -2,8 +2,9 @@
   const STORE = "e500.v2";
   const STORE_OLD = "e500.v1";
   const PHASES = {
-    p1: { id: "p1", name: "Giai đoạn 1", desc: "500 từ nền tảng", data: window.WORD_DATA, audioDir: "audio" },
-    p2: { id: "p2", name: "Giai đoạn 2", desc: "500 từ tiếp theo", data: window.WORD_DATA_P2, audioDir: "audio2" }
+    p1: { id: "p1", name: "Giai đoạn 1", desc: "500 từ nền tảng", topicsHint: "500 từ chia theo chủ đề đời sống hằng ngày.", data: window.WORD_DATA, audioDir: "audio" },
+    p2: { id: "p2", name: "Giai đoạn 2", desc: "500 từ tiếp theo", topicsHint: "500 từ đời sống tiếp theo, không trùng giai đoạn 1.", data: window.WORD_DATA_P2, audioDir: "audio2" },
+    p3: { id: "p3", name: "Giai đoạn 3", desc: "495 mục họp và giải thích logic", topicsHint: "Từ chuyên ngành và mẫu câu ngắn để họp, báo cáo và giải thích logic.", data: window.WORD_DATA_P3, audioDir: "audio3" }
   };
   let topics = [];
   let allWords = [];
@@ -13,7 +14,10 @@
   let phaseMeta = PHASES.p1;
 
   function countForDay(day) {
-    return day <= 20 ? 17 : 16;
+    const n = allWords.length;
+    const base = Math.floor(n / 30);
+    const extra = n % 30;
+    return day <= extra ? base + 1 : base;
   }
 
   function startIndex(day) {
@@ -29,8 +33,12 @@
   }
 
   function introDayOf(index) {
-    if (index < 340) return Math.floor(index / 17) + 1;
-    return 21 + Math.floor((index - 340) / 16);
+    let n = 0;
+    for (let d = 1; d <= 30; d += 1) {
+      n += countForDay(d);
+      if (index < n) return d;
+    }
+    return 30;
   }
 
   function reviewWordsOn(day) {
@@ -104,9 +112,9 @@
         const s = JSON.parse(raw2);
         const phases = s.phases || {};
         return {
-          phase: s.phase === "p2" ? "p2" : "p1",
+          phase: s.phase === "p2" || s.phase === "p3" ? s.phase : "p1",
           rate: s.rate || "0.9",
-          phases: { p1: readPhase(phases.p1), p2: readPhase(phases.p2) }
+          phases: { p1: readPhase(phases.p1), p2: readPhase(phases.p2), p3: readPhase(phases.p3) }
         };
       }
       const raw1 = localStorage.getItem(STORE_OLD);
@@ -117,12 +125,13 @@
           rate: s.rate || "0.9",
           phases: {
             p1: readPhase({ startDate: s.startDate, known: s.known, quizCorrect: s.quizCorrect, quizTotal: s.quizTotal }),
-            p2: emptyPhase()
+            p2: emptyPhase(),
+            p3: emptyPhase()
           }
         };
       }
     } catch (e) {}
-    return { phase: "p1", rate: "0.9", phases: { p1: emptyPhase(), p2: emptyPhase() } };
+    return { phase: "p1", rate: "0.9", phases: { p1: emptyPhase(), p2: emptyPhase(), p3: emptyPhase() } };
   }
 
   const store = loadState();
@@ -144,8 +153,33 @@
     localStorage.setItem(STORE, JSON.stringify(store));
   }
 
+  function slugify(word) {
+    return String(word)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
   function clipPath(word, exIndex) {
-    return audioDir + "/" + String(word).toLowerCase() + (exIndex ? "-" + exIndex : "") + ".mp3";
+    return audioDir + "/" + slugify(word) + (exIndex ? "-" + exIndex : "") + ".mp3";
+  }
+
+  function wordTotal() {
+    return allWords.length;
+  }
+
+  function itemWord() {
+    return state.phase === "p3" ? "mục" : "từ";
+  }
+
+  function hasIpa(ipa) {
+    const t = String(ipa || "").trim();
+    return t !== "" && t !== "—" && t !== "-" && t !== "–";
+  }
+
+  function ipaBlock(ipa, tag, extra) {
+    if (!hasIpa(ipa)) return "";
+    return "<" + tag + " class=\"ipa\"" + (extra || "") + ">" + escapeHtml(ipa) + "</" + tag + ">";
   }
 
   function loadPhaseData() {
@@ -279,7 +313,7 @@
   }
 
   function renderChip() {
-    document.getElementById("progressChip").textContent = knownCount() + "/500";
+    document.getElementById("progressChip").textContent = knownCount() + "/" + wordTotal();
   }
 
   function wordButtons(words, extraClass) {
@@ -291,9 +325,9 @@
           escapeHtml(w.id) +
           '"><div class="word-main"><div class="word-en">' +
           escapeHtml(w.w) +
-          '</div><div class="ipa">' +
-          escapeHtml(w.ipa) +
-          '</div><div class="meaning">' +
+          "</div>" +
+          ipaBlock(w.ipa, "div") +
+          '<div class="meaning">' +
           escapeHtml(w.m) +
           '</div></div><span class="pill ' +
           (known ? "known" : extraClass || "") +
@@ -345,7 +379,7 @@
       day < 1
         ? "Lịch sẽ mở vào " + state.startDate + "."
         : day > 30
-          ? "Anh đã học hết 500 từ mới. Hôm nay ôn những từ đến lịch và từ chưa nhớ."
+          ? "Anh đã học hết " + wordTotal() + " " + itemWord() + " mới. Hôm nay ôn những mục đến lịch và mục chưa nhớ."
           : "Hôm nay học gì: " + fresh.length + " từ mới và " + review.length + " từ ôn tập.";
     const weekNote = day >= 1 && day <= 28 && day % 7 === 0 ? "<p class='muted'>Hôm nay là ngày ôn cả tuần.</p>" : "";
     return (
@@ -388,7 +422,7 @@
       '<button class="btn-ghost" data-deck="unknown" type="button">Những từ chưa nhớ (' +
       unknown.length +
       ")</button>" +
-      '<button class="btn-ghost" data-deck="all" type="button">Tất cả 500 từ</button>' +
+      '<button class="btn-ghost" data-deck="all" type="button">Tất cả ' + wordTotal() + " " + itemWord() + "</button>" +
       "</div></section>"
     );
   }
@@ -429,19 +463,19 @@
     const front =
       '<div class="en">' +
       escapeHtml(w.w) +
-      '</div><span class="ipa">' +
-      escapeHtml(w.ipa) +
-      '</span><div class="pos">' +
+      "</div>" +
+      ipaBlock(w.ipa, "span") +
+      '<div class="pos">' +
       escapeHtml(w.p) +
-      ' · ' +
+      " · " +
       escapeHtml(w.topic) +
       '</div><p class="hint">Chạm vào thẻ để lật</p>';
     const back =
       '<div class="en">' +
       escapeHtml(w.w) +
-      '</div><span class="ipa">' +
-      escapeHtml(w.ipa) +
-      "</span><p style='font-size:22px;font-weight:700;margin-top:10px'>" +
+      "</div>" +
+      ipaBlock(w.ipa, "span") +
+      "<p style='font-size:22px;font-weight:700;margin-top:10px'>" +
       escapeHtml(w.m) +
       "</p>" +
       examplesHtml(w);
@@ -567,7 +601,7 @@
     const w = q.word;
     const prompt = q.listen
       ? '<button class="btn" data-say="' + escapeHtml(w.w) + '" data-audio="' + escapeHtml(clipPath(w.w)) + '" type="button">Nghe từ</button><p class="muted" style="margin-top:10px">Chọn đúng từ anh vừa nghe</p>'
-      : '<div class="quiz-q">' + escapeHtml(w.w) + '</div><div class="ipa" style="text-align:center">' + escapeHtml(w.ipa) + "</div><p class='muted' style='text-align:center;margin-top:8px'>Nghĩa nào đúng?</p>";
+      : '<div class="quiz-q">' + escapeHtml(w.w) + "</div>" + ipaBlock(w.ipa, "div", ' style="text-align:center"') + "<p class='muted' style='text-align:center;margin-top:8px'>Nghĩa nào đúng?</p>";
     const choices = q.choices
       .map((c) => {
         let cls = "choice";
@@ -631,7 +665,7 @@
         )
       : [];
     return (
-      '<section class="card hero"><h2>Chủ đề</h2><p class="muted">500 từ chia theo chủ đề đời sống hằng ngày.</p><input class="search" id="searchBox" type="search" placeholder="Tìm từ hoặc nghĩa..." value="' +
+      '<section class="card hero"><h2>Chủ đề</h2><p class="muted">' + escapeHtml(phaseMeta.topicsHint) + '</p><input class="search" id="searchBox" type="search" placeholder="Tìm từ hoặc nghĩa..." value="' +
       escapeHtml(view.search || "") +
       '"></section>' +
       (q
@@ -728,9 +762,9 @@
       escapeHtml(w.topic) +
       '</p><h2 style="font-size:36px;letter-spacing:-0.04em">' +
       escapeHtml(w.w) +
-      '</h2><div class="ipa" style="font-size:22px">' +
-      escapeHtml(w.ipa) +
-      '</div><p style="font-size:20px;font-weight:700;margin:8px 0 12px">' +
+      "</h2>" +
+      ipaBlock(w.ipa, "div", ' style="font-size:22px"') +
+      '<p style="font-size:20px;font-weight:700;margin:8px 0 12px">' +
       escapeHtml(w.m) +
       '</p><button class="btn" data-say="' +
       escapeHtml(w.w) +

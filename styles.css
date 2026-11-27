@@ -145,7 +145,7 @@ button { cursor: pointer; }
   padding: 12px;
 }
 .word-main { flex: 1; min-width: 0; }
-.word-en { font-weight: 800; font-size: 18px; }
+.word-en { font-weight: 800; font-size: 18px; overflow-wrap: anywhere; }
 .ipa { color: var(--accent-2); font-family: "Times New Roman", "Noto Serif", Georgia, serif; }
 .pos { font-size: 12px; color: var(--ink-soft); }
 .meaning { margin-top: 2px; }
@@ -199,10 +199,10 @@ button { cursor: pointer; }
   cursor: pointer;
   user-select: none;
 }
-.flash .en { font-size: 42px; letter-spacing: -0.04em; font-weight: 800; }
+.flash .en { font-size: clamp(22px, 6vw, 42px); letter-spacing: -0.04em; font-weight: 800; overflow-wrap: anywhere; line-height: 1.2; }
 .flash .ipa { font-size: 22px; margin: 8px 0; display: block; }
 .hint { margin-top: 16px; color: var(--ink-soft); }
-.quiz-q { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; text-align: center; }
+.quiz-q { font-size: clamp(18px, 5vw, 28px); font-weight: 800; letter-spacing: -0.03em; text-align: center; overflow-wrap: anywhere; line-height: 1.2; }
 .choices { display: grid; gap: 8px; margin-top: 16px; }
 .choice {
   width: 100%;
@@ -283,7 +283,8 @@ button { cursor: pointer; }
 
 #speechPlayer { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 
-.phase-switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.phase-switch { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+.modal h2 { overflow-wrap: anywhere; }
 .phase { border:1px solid var(--line); background:var(--card); border-radius:14px; padding:10px 12px; font-weight:800; text-align:left; }
 .phase span { display:block; font-weight:600; font-size:12px; color:var(--ink-soft); margin-top:2px; }
 .phase.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent-2); }
