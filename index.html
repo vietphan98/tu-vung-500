@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4efe6">
+  <meta name="description" content="Học 500 từ tiếng Anh thông dụng nhất trong 30 ngày, có phiên âm IPA và giọng đọc.">
+  <title>500 từ tiếng Anh</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <p class="brand-kicker">Học trong 30 ngày</p>
+        <h1>500 từ tiếng Anh</h1>
+      </div>
+      <div class="top-actions">
+        <label class="rate-box">
+          <span>Giọng đọc</span>
+          <select id="rateSelect" aria-label="Tốc độ đọc">
+            <option value="0.65">Chậm</option>
+            <option value="0.9" selected>Vừa</option>
+            <option value="1.15">Nhanh</option>
+          </select>
+        </label>
+        <div class="progress-chip" id="progressChip">0/500</div>
+      </div>
+    </header>
+    <main id="main"></main>
+    <nav class="tabbar" aria-label="Điều hướng">
+      <button data-tab="today" class="tab on" type="button">Hôm nay</button>
+      <button data-tab="cards" class="tab" type="button">Thẻ học</button>
+      <button data-tab="quiz" class="tab" type="button">Kiểm tra</button>
+      <button data-tab="topics" class="tab" type="button">Chủ đề</button>
+      <button data-tab="calendar" class="tab" type="button">Lịch</button>
+    </nav>
+  </div>
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
